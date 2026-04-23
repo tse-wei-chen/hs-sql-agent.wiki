@@ -1,0 +1,5 @@
+- [Home](Home)
+- [Features](Features)
+- [Getting Started](Getting-Started)
+- [Admin Panel](Admin-Panel)
+- [MCP Tools](MCP-Tools)
