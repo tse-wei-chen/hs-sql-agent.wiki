@@ -1,8 +1,21 @@
 # 🚀 Getting Started
 
-The easiest way to run **hs-sql-agent** is using Docker Compose. This ensures your configuration is saved and your data persists across restarts via SQLite.
+## Prerequisites
 
-## 1. Setup Configuration
+- [Docker](https://docs.docker.com/get-docker/) & [Docker Compose](https://docs.docker.com/compose/install/)
+
+## Quick Start (Docker Compose)
+
+The easiest way to run hs-sql-agent is using Docker Compose. This ensures your configuration is saved and your data persists across restarts.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/tse-wei-chen/hs-sql-agent.git
+cd hs-sql-agent
+```
+
+### 2. Setup Configuration
 
 Copy the example environment file:
 
@@ -10,10 +23,7 @@ Copy the example environment file:
 cp .env.example .env
 ```
 
-Edit the `.env` file to set your secret keys. 
-
-> [!CAUTION]
-> **Security Note:** Never use example keys in production. Replace `HMAC_KEY` and `JWT_KEY` with unique, 32+ byte strings.
+Edit the `.env` file to set your secret keys:
 
 ```env
 HMAC_KEY=YourMcpHmacSecretKeyHere-AtLeast32Bytes!
@@ -27,27 +37,32 @@ RATE_LIMITING_WINDOW_SECONDS=0
 RATE_LIMITING_QUEUE_LIMIT=0
 ```
 
-## 2. Launch the Application
+> [!IMPORTANT]
+> Never use example keys in production. Replace `HMAC_KEY` and `JWT_KEY` with unique, 32+ byte strings.
+
+### 3. Launch the Application
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
-## 3. Access the Service
+### 4. Access the Service
 
 - **Admin Panel:** `http://localhost:8080`
 - **MCP Endpoint:** `http://localhost:8080/mcp`
 
-## 4. First-time Setup
+## First-time Setup in Admin Panel
 
-1. Start the services and open the Admin Panel (`http://localhost:8080`).
+1. Open `http://localhost:8080` in your browser.
 2. Create the first admin account and sign in.
-3. Go to **MCP Keys** and click `Issue Key`.
-4. Copy the **Key Value** (this is only shown once!) and add it to your client config.
+3. Navigate to **DB Management** and add your database connection.
+4. Go to **MCP Keys** and click **Issue Key**.
+5. Associate the key with your database connection.
+6. Copy the **Key Value** (only shown once) — you'll need it for client configuration.
 
-## 5. Client Configuration
+## Client Configuration
 
-Add the following to your MCP client configuration (e.g., `claude_desktop_config.json` for Claude Desktop, or your config in Cline/Roo/Cursor):
+Add the following to your MCP client configuration:
 
 ```json
 {
@@ -61,3 +76,12 @@ Add the following to your MCP client configuration (e.g., `claude_desktop_config
   }
 }
 ```
+
+Works with **Claude Desktop**, **VS Code (Cline/Roo)**, and **Cursor**.
+
+## Next Steps
+
+- Learn about the [Architecture](Architecture)
+- Explore all [Features](Features)
+- Check the [Admin Panel Guide](Admin-Panel) for detailed administration
+- See the [MCP Tools Reference](MCP-Tools-Reference) for available tools
