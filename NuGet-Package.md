@@ -60,7 +60,7 @@ app.Run();
 {
   "mcpServers": {
     "hs-sql-agent": {
-      "url": "http://localhost:5000/mcp",
+      "url": "http://localhost:8000/mcp",
       "headers": {
          "X-MCP-Server-Key": "<YOUR_MCP_KEY>"
       }
