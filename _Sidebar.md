@@ -3,6 +3,7 @@
 ### 📚 General
 - [[Home]]
 - [[Getting Started|Getting-Started]]
+- [[NuGet Package|NuGet-Package]]
 - [[Architecture|Architecture]]
 - [[Features|Features]]
 - [[Roadmap|Roadmap]]
