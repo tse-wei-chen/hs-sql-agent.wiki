@@ -2,6 +2,8 @@
 
 Already have an ASP.NET Core API? Install `HsSqlAgent.Server` via NuGet and embed the full MCP SQL Agent with Admin UI — no container required. The Admin UI SPA is embedded directly in the DLL.
 
+NuGet package page: [HsSqlAgent.Server](https://www.nuget.org/packages/HsSqlAgent.Server)
+
 ## Install
 
 ```bash
