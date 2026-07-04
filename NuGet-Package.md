@@ -1,5 +1,7 @@
 # 📦 NuGet Package (Embed HsSqlAgent in Your Existing .NET API)
 
+> Developer guide: use this package when you want to embed hs-sql-agent into an existing ASP.NET Core app.
+
 Already have an ASP.NET Core API? Install `HsSqlAgent.Server` via NuGet and embed the full MCP SQL Agent with Admin UI — no container required. The Admin UI SPA is embedded directly in the DLL.
 
 NuGet package page: [HsSqlAgent.Server](https://www.nuget.org/packages/HsSqlAgent.Server)

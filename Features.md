@@ -1,94 +1,67 @@
-# ✨ Features
+# Features
 
-## 🚀 High-Speed Core Engine
+## What Can hs-sql-agent Do?
 
-### Instant Interaction
-An optimized C# backend (ASP.NET Core on .NET 10.0) ensures ultra-low latency for schema discovery and query execution. The MCP protocol transport runs over HTTP with minimal overhead.
+hs-sql-agent turns natural language into database queries. Connect your database, give an AI agent access, and ask questions in plain English — the agent explores your schema, writes SQL, and returns results.
 
-### Universal Database Support
-One agent to rule them all — natively supports:
+## Core Capabilities
 
-| Database     | Strategy Class    | Integration Tests |
-| ------------ | ----------------- | ----------------- |
-| SQLite       | `SqliteStrategy`  | ✅ In-memory      |
-| PostgreSQL   | `PostgresStrategy`| ✅ Testcontainers |
-| MySQL        | `MySqlStrategy`   | ✅ Testcontainers |
-| SQL Server   | `MsSqlServerStrategy`| ✅ Testcontainers|
-| Oracle       | `OracleStrategy`  | ✅ Testcontainers |
-| FireBird     | `FirebirdStrategy`| ✅ Testcontainers |
+### Chat with Your Database
+- Ask questions like _"Show me last month's top 10 customers by revenue"_ — the AI agent figures out the SQL
+- The agent can explore your schema (tables, columns, types) to understand your data structure
+- Results come back as formatted data, not raw SQL dumps
 
-### Deterministic Accuracy
-Rather than letting LLMs generate raw SQL (which can lead to hallucinated syntax), the LLM extracts structured parameters (tables, columns, and conditions) and passes them to a deterministic SQL generation engine. Powered by a **Metadata Tool**, the LLM can dynamically query and map the perfect parameters every time. For maximally deterministic and token-efficient queries, see [Custom Tools Strategy](MCP-Tools-Reference#custom-tools-strategy).
+### Safe Data Modification
+- INSERT, UPDATE, DELETE operations go through a **human approval step** — the server dry-runs the change, shows you what rows would be affected, and only commits after you explicitly approve
+- The AI agent **cannot** modify data without you saying yes
+- SELECT queries are always read-only and don't need approval
 
-### Robust Security
-Fully powered by [SqlKata](https://sqlkata.com) to enforce automatic parameterization on all inputs, strongly mitigating LLM-driven SQL injection risks at the source.
+### Connect Any Database
+| Database | Support |
+|----------|---------|
+| SQLite | Full |
+| PostgreSQL | Full |
+| MySQL | Full |
+| SQL Server | Full |
+| Oracle | Full |
+| Firebird | Full |
 
-### Domain Knowledge & Semantic Layer
-Define a robust DB semantic layer and customizable SQL tools to enhance AI reasoning, aligning the agent perfectly with your specific business logic.
+### Set Up in Minutes
+- Install the NuGet package into any ASP.NET Core project
+- Or run the pre-built Docker image
+- Point it at your database, generate an API key, and connect your AI client
 
-## 🛡️ Enterprise-Grade Governance
+## Admin Panel
 
-### Built-in Admin Web UI
-Manage your SQL Agent visually through an intuitive dashboard. No more wrestling with manual JSON configuration files.
+A built-in web dashboard for managing everything:
 
-### Granular Access Control
+- **Dashboard** — See what's happening at a glance
+- **API Keys** — Issue and revoke access keys with granular permissions
+- **Database Connections** — Add and test database connections
+- **Table Whitelist** — Control which tables each key can access
+- **Semantic Layer** — Give tables and columns human-readable names and descriptions so the AI agent understands your domain
+- **Custom SQL Tools** — Pre-define parameterized queries as reusable tools for the AI agent
+- **Audit Logs** — See every query executed, by whom, and when
+- **Rate Limiting** — Protect your database from runaway AI loops
 
-- **Key-Level Mapping**: Securely assign specific database connections and scopes to individual API keys.
-- **Lifecycle Management**: Effortlessly issue, list, or revoke access keys in real-time.
+## MCP Tools Available to AI Agents
 
-### Production Guardrails
+| Tool | What It Does |
+|------|-------------|
+| `execute_query_sql` | Run any SELECT query — the AI agent writes the SQL, you get the results |
+| `execute_dml_sql` | Run INSERT/UPDATE/DELETE — with human approval required before any data changes |
+| `get_columns` | Check what columns a table has |
+| `get_tables` | List all tables in the database |
+| `get_schemas` | List all schemas |
+| `update_semantic_layer` | Update table/column descriptions so the AI agent understands your data better |
 
-- **Table Whitelisting**: Restrict AI access to authorized tables only, ensuring sensitive data remains untouched.
-- **Global Rate Limiting**: Prevent your production database from being overwhelmed by infinite AI loops or excessive traffic.
-- **Comprehensive Audit Logs**: Track every single query with daily summaries and detailed execution history for compliance.
+Custom tools you define in the Admin Panel appear automatically as additional MCP tools.
 
-## 🛠️ MCP Tools
+## Security & Governance
 
-### Data Query (DQL) Tools
-
-| Tool                    | Description                                              | Read-only |
-| ----------------------- | -------------------------------------------------------- | --------- |
-| `execute_query_safe`    | Execute complex queries (joins, grouping, CTEs, etc.)    | ✅        |
-| `get_columns`           | Get column names and data types for a specific table     | ✅        |
-| `get_tables`            | Get tables in the database (respects whitelist)          | ✅        |
-| `get_schemas`           | Get schemas in the database                              | ✅        |
-
-### Data Manipulation (DML) Tools
-
-| Tool                 | Description                                                    | Read-only |
-| -------------------- | -------------------------------------------------------------- | --------- |
-| `execute_dml_safe`   | Execute INSERT, UPDATE, DELETE with two-step confirmation      | ❌        |
-
-### Custom Tools
-Administrators can define domain-specific SQL operations directly from the Admin Panel:
-
-- Create parameterized queries with `{{parameterName}}` syntax
-- Choose between Query (SELECT) or DML (INSERT/UPDATE/DELETE) operations
-- Tools are automatically exposed as new MCP functions to the AI agent
-- Dynamic parameter injection allows context-aware arguments
-
-## 🖥️ Admin Panel Features
-
-| Feature              | Description                                             |
-| -------------------- | ------------------------------------------------------- |
-| Dashboard            | Real-time operational monitoring of keys and audit      |
-| Key Management       | Issue, list, and revoke MCP API keys                    |
-| DB Management        | Add and manage database connections with testing        |
-| Allowed Tools        | Fine-grained tool access per API key                    |
-| Table Whitelist      | Restrict table access per API key                       |
-| Semantic Layer       | Define display names and descriptions for tables/columns|
-| Custom SQL Tools     | Low-code tool plugin system                             |
-| Audit Logging        | Daily summaries and detailed execution history          |
-| Rate Limiting        | Global IP-based rate limiting                           |
-| User Management      | Admin account registration and authentication           |
-
-## 🔐 Security Features
-
-- **AesGcm Encryption**: Database connection strings encrypted at rest
-- **Parameterized Queries**: All inputs parameterized via SqlKata — strongly mitigates SQL injection risks
-- **JWT Authentication**: Admin panel access secured with JWT bearer tokens
-- **HMAC Key Validation**: MCP access keys validated with HMAC-SHA256
-- **Rate Limiting**: Global IP-bucketed rate limiter
-- **Audit Trail**: Every query execution is logged with full context
-- **Table Whitelist**: Per-key table-level access control
-- **Cache Security**: SHA256 hashed cache keys with stripe locking
+- **Parsed and rebuilt SQL** — AI-written SQL is parsed into structured definitions, validated, and rebuilt through the server's SQL builder before execution
+- **Table-level access control** — restrict which tables each API key can access
+- **Encrypted connection strings** — database credentials are encrypted at rest
+- **Full audit trail** — every query is logged with timestamp, key used, and SQL executed
+- **Rate limiting** — per-IP throttling to prevent abuse
+- **JWT-based admin auth** — secure admin panel access

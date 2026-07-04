@@ -1,5 +1,7 @@
 # 🛠️ Development
 
+> Developer guide: this page covers local setup, build steps, and test workflows.
+
 ## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)

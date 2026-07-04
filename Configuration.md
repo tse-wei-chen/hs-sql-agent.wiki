@@ -1,5 +1,7 @@
 # ⚙️ Configuration
 
+> Developer guide: use this page when you need to change runtime settings, secrets, or environment variables.
+
 ## Environment Variables
 
 hs-sql-agent is configured via environment variables (or `appsettings.json` for local development).

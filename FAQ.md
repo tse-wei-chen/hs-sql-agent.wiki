@@ -3,13 +3,13 @@
 ## General
 
 ### What is hs-sql-agent?
-hs-sql-agent is a high-performance MCP (Model Context Protocol) server that bridges AI agents with relational databases. It provides deterministic SQL generation, enterprise governance (access control, audit logging, rate limiting), and a built-in Admin Panel.
+hs-sql-agent lets you chat with your database using AI. Connect any major database, give an AI agent access, and ask questions in plain English. It includes a built-in Admin Panel for managing keys, users, and permissions.
 
 ### What databases are supported?
 SQLite, PostgreSQL, MySQL, SQL Server, Oracle, and FireBird.
 
 ### Do I need to know SQL to use it?
-No. The AI agent handles SQL generation through structured parameters. The agent discovers database schemas via MCP tools and constructs queries deterministically.
+No. The AI agent handles the SQL. You just describe what you want.
 
 ---
 
@@ -24,7 +24,7 @@ No. The AI agent handles SQL generation through structured parameters. The agent
 6. Configure your AI client with the MCP key
 
 ### Can I run without Docker?
-Yes, for local development. See the [Development guide](Development).
+Yes. See the [Development guide](Development) for local setup.
 
 ### What ports are used?
 - `8080`: Main application (Admin Panel + MCP endpoint)
@@ -48,10 +48,10 @@ You'll need to issue a new key. Keys can be revoked from the Admin Panel at any 
 ## Security
 
 ### How are connection strings secured?
-Database connection strings are encrypted at rest using AesGcm encryption.
+Database connection strings are encrypted at rest.
 
 ### How is SQL injection prevented?
-All SQL is generated through SqlKata, which enforces automatic parameterization. LLM inputs are never concatenated into raw SQL.
+The AI agent can write SQL, but the server parses it into a structured definition, validates it, and rebuilds the final query through the SQL builder instead of sending raw text straight to the database.
 
 ### Can I restrict access to specific tables?
 Yes. The **Table Whitelist** feature in the Admin Panel lets you control which tables each key can access.
@@ -64,10 +64,7 @@ Yes. The **Table Whitelist** feature in the Admin Panel lets you control which t
 The project is in alpha stage but includes production guardrails like rate limiting, audit logging, and access control. Evaluate based on your requirements.
 
 ### How does it handle high concurrency?
-The backend uses:
-- ASP.NET Core on .NET 10.0 for high throughput
-- SHA256-hashed cache keys with stripe locking
-- Background services for non-blocking audit writes
+Performance details are covered in the [Architecture](Architecture) and [Development](Development) guides. For most use cases, the default setup handles concurrent requests without issue.
 
 ---
 

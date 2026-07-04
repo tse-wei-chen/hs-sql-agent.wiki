@@ -1,39 +1,34 @@
 # ⚡ hs-sql-agent
 
-> **The high-performance MCP server designed for instant SQL interaction and secure enterprise governance.**
+> **Connect AI agents to relational databases with a built-in Admin Panel and clear safety boundaries.**
 
-hs-sql-agent is a robust HTTP MCP server for relational databases that bridges the gap between AI agents and your data. Unlike "black-box" generic SQL agents, hs-sql-agent provides a **High-Speed** execution engine with a **Built-in Admin Panel** to ensure every AI-generated query is managed, audited, and secure.
+hs-sql-agent helps you chat with your database, manage access, and keep every change visible. If you're here to use the product, start with the user guides. If you're integrating or extending it, jump to the developer docs.
+
+## For Users
+
+- [Getting Started](Getting-Started) - set up the server and connect your AI client
+- [Features](Features) - see what the product can do
+- [FAQ](FAQ) - common questions and troubleshooting
+- [Admin Panel Guide](Admin-Panel) - manage keys, databases, and tools
+- [Roadmap](Roadmap) - what's coming next
+
+## For Developers
+
+- [Architecture](Architecture) - how the backend is put together
+- [Configuration](Configuration) - environment variables and runtime settings
+- [Deployment](Deployment) - Docker and production setup
+- [Development](Development) - local dev workflow and tests
+- [API Reference](API-Reference) - REST endpoints for the admin app
+- [MCP Tools Reference](MCP-Tools-Reference) - MCP tool behavior and execution flow
+- [NuGet Package](NuGet-Package) - embed hs-sql-agent in an existing .NET app
 
 ## Supported Databases
 
-| Database     | Status |
-| ------------ | ------ |
-| SQLite       | ✅     |
-| PostgreSQL   | ✅     |
-| MySQL        | ✅     |
-| SQL Server   | ✅     |
-| Oracle       | ✅     |
-| FireBird     | ✅     |
-
-## Quick Links
-
-| Topic                 | Link                                            |
-| --------------------- | ----------------------------------------------- |
-| 🚀 Getting Started    | [Getting-Started](Getting-Started)              |
-| 🏗️ Architecture       | [Architecture](Architecture)                    |
-| ✨ Features           | [Features](Features)                            |
-| 🗺️ Roadmap            | [Roadmap](Roadmap)                              |
-| 🛠️ Development Setup  | [Development](Development)                      |
-| 📘 MCP Tools Reference| [MCP-Tools-Reference](MCP-Tools-Reference)      |
-| 🖥️ Admin Panel Guide  | [Admin-Panel](Admin-Panel)                      |
-| ⚙️ Configuration      | [Configuration](Configuration)                  |
-| 🐳 Deployment         | [Deployment](Deployment)                        |
-| 🤝 Contributing       | [Contributing](../blob/main/CONTRIBUTING.md)    |
-| 📋 Changelog          | [Changelog](../blob/main/CHANGELOG.md)          |
-| 🔒 Security           | [Security](../blob/main/SECURITY.md)            |
-| ❓ FAQ                | [FAQ](FAQ)                                      |
-| 📡 API Reference      | [API-Reference](API-Reference)                  |
-
-## License
-
-[Apache License 2.0](https://github.com/tse-wei-chen/hs-sql-agent/blob/main/LICENSE)
+| Database   | Status |
+| ---------- | ------ |
+| SQLite     | ✅     |
+| PostgreSQL | ✅     |
+| MySQL      | ✅     |
+| SQL Server | ✅     |
+| Oracle     | ✅     |
+| FireBird   | ✅     |

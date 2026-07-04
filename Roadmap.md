@@ -4,11 +4,11 @@
 
 | Progress | Tool                    | Description                                                                |
 | :------- | :---------------------- | :------------------------------------------------------------------------- |
-| ✅       | `execute_query_safe`    | Execute a query (supports join, where, order by, group by, limit)          |
+| ✅       | `execute_query_sql`     | Execute a SELECT SQL statement (parsed, validated, whitelist-checked)      |
 | ✅       | `get_columns`           | Get column names and data types of a table                                 |
 | ✅       | `get_schemas`           | Get schemas in the database                                                |
 | ✅       | `get_tables`            | Get tables in the database                                                 |
-| ✅       | `execute_dml_safe`      | Execute a DML statement (INSERT, UPDATE, DELETE) with safety confirmation  |
+| ✅       | `execute_dml_sql`       | Execute a DML statement (INSERT, UPDATE, DELETE) with human approval via MCP Elicitation  |
 | 🔜       | `save_query`            | Save query for AI agent                                                    |
 | 🔜       | `update_semantic_layer` | Let AI agent update and enrich the Semantic Layer with discovered metadata |
 

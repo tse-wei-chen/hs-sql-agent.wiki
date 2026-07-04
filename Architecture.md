@@ -1,5 +1,7 @@
 # 🏗️ Architecture
 
+> Developer guide: this page explains how the backend is structured and how requests move through the system.
+
 ## High-Level Overview
 
 ```mermaid
@@ -30,6 +32,11 @@ flowchart TB
 
     subgraph SqlAgentService["SqlAgent.Service (SQL Strategies)"]
         direction TB
+        Parser["SQL Parser
+        SqlTokenizer → SqlParser
+        SqlDefinitionParser"]
+        Validator["DefinitionValidator
+        + table whitelist"]
         Strategies["SqliteStrategy
         PostgresStrategy
         MySqlStrategy
@@ -38,8 +45,10 @@ flowchart TB
         FirebirdStrategy"]
         Kata["SqlKata.QueryBuilder
         (submodule)
-        SQL generation +
+        SQL compilation +
         parameterization"]
+        Parser --> Validator
+        Validator --> Strategies
         Strategies --> Kata
     end
 
@@ -64,17 +73,18 @@ flowchart TB
 
 ### Backend
 
-| Component         | Technology                        |
-| ----------------- | --------------------------------- |
-| Runtime           | .NET 10.0                         |
-| Web Framework     | ASP.NET Core                      |
-| MCP Protocol      | ModelContextProtocol.AspNetCore   |
-| ORM               | EF Core 10.0 (SQLite)             |
-| Query Builder     | SqlKata (forked submodule)        |
-| Auth              | JWT Bearer + BCrypt               |
-| Validation        | FluentValidation                  |
-| Encryption        | AesGcm                            |
-| Testing           | xUnit v3 + Testcontainers         |
+| Component             | Technology                        |
+| --------------------- | --------------------------------- |
+| Runtime               | .NET 10.0                         |
+| Web Framework         | ASP.NET Core                      |
+| MCP Protocol          | ModelContextProtocol.AspNetCore   |
+| ORM                   | EF Core 10.0 (SQLite)             |
+| SQL Parser            | Custom recursive-descent parser   |
+| Query Builder         | SqlKata (forked submodule)        |
+| Auth                  | JWT Bearer + BCrypt               |
+| Validation            | FluentValidation                  |
+| Encryption            | AesGcm                            |
+| Testing               | xUnit v3 + Testcontainers         |
 
 ### Frontend
 
@@ -110,7 +120,11 @@ hs-sql-agent/
 │       ├── Modules/
 │       │   ├── Admin.Service/      # Admin panel: EF context, auth,
 │       │   │                       #   key mgmt, audit, semantic layer
-│       │   ├── SqlAgent.Service/   # SQL strategies for 6 databases
+│       │   ├── SqlAgent.Service/   # SQL parser, validation, strategies
+│       │   │   ├── SqlParsing/     # SqlTokenizer, SqlParser,
+│       │   │   │                   #   SqlDefinitionParser, FunctionTemplateEngine
+│       │   │   ├── Strategies/     # 6 DB-specific strategies
+│       │   │   └── Validation/     # DefinitionValidator
 │       │   └── SqlKata.Service/    # Forked SqlKata QueryBuilder
 │       ├── ToolBox/                # Entrypoint: Program.cs, Controllers,
 │       │                          #   Middleware, MCP Tools, wwwroot
@@ -159,7 +173,9 @@ Client → /api/*
 
 ## Key Design Decisions
 
-- **SqlKata for SQL generation** — deterministic, parameterized SQL generation eliminates LLM hallucination of raw SQL
+- **Server-side SQL parsing** — LLM sends raw SQL, parsed by a built-in recursive-descent parser (`SqlTokenizer` + `SqlParser`) into structured `QueryDefinition`/`DmlDefinition` objects, reducing LLM structural errors
+- **SqlKata for SQL compilation** — the structured definitions are compiled into dialect-specific SQL through the SQL builder, keeping the database-facing query generation in server code
+- **MCP Elicitation for DML safety** — `execute_dml_sql` uses `McpServer.ElicitAsync()` to present an interactive prompt to the human user after dry-run. The AI agent cannot auto-confirm. Falls back to an error if the client lacks elicitation support.
 - **Dynamic tool injection** — each MCP session gets a filtered tool list based on key permissions + custom tools
 - **AesGcm encryption** — database connection strings are encrypted at rest
 - **Background services** — audit logs and key last-used timestamps are written asynchronously to avoid blocking MCP requests

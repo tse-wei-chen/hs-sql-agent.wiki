@@ -1,5 +1,7 @@
 # 🐳 Deployment
 
+> Developer guide: this page covers Docker and production deployment details.
+
 ## Docker Deployment (Recommended)
 
 ### Prerequisites

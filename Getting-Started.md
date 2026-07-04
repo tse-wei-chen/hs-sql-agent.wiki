@@ -81,7 +81,6 @@ Works with **Claude Desktop**, **VS Code (Cline/Roo)**, and **Cursor**.
 
 ## Next Steps
 
-- Learn about the [Architecture](Architecture)
-- Explore all [Features](Features)
-- Check the [Admin Panel Guide](Admin-Panel) for detailed administration
-- See the [MCP Tools Reference](MCP-Tools-Reference) for available tools
+- Explore all [Features](Features) — what this tool can do for you
+- Check the [Admin Panel Guide](Admin-Panel) for managing keys, databases, and permissions
+- See the [FAQ](FAQ) for common questions

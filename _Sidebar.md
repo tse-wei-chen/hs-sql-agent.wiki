@@ -1,26 +1,21 @@
 ## ⚡ hs-sql-agent
 
-### 📚 General
-- [[Home]]
+### 👤 User Guide
+- [[Home|Home]]
 - [[Getting Started|Getting-Started]]
-- [[NuGet Package|NuGet-Package]]
-- [[Architecture|Architecture]]
 - [[Features|Features]]
-- [[Roadmap|Roadmap]]
 - [[FAQ|FAQ]]
-
-### 🛠️ Usage
 - [[Admin Panel|Admin-Panel]]
+- [[Roadmap|Roadmap]]
 
-### ⚙️ Operations
+### 🔧 Developer Guide
+- [[Architecture|Architecture]]
 - [[Configuration|Configuration]]
 - [[Deployment|Deployment]]
-
-### 👨‍💻 Development
-- [[MCP Tools Reference|MCP-Tools-Reference]]
 - [[Development|Development]]
-- [[API Reference|API Reference]]
-- [Contributing](https://github.com/tse-wei-chen/hs-sql-agent/blob/main/CONTRIBUTING.md)
+- [[API Reference|API-Reference]]
+- [[MCP Tools Reference|MCP-Tools-Reference]]
+- [[NuGet Package|NuGet-Package]]
 
 ### 📋 Releases
 - [Changelog](https://github.com/tse-wei-chen/hs-sql-agent/blob/main/CHANGELOG.md)

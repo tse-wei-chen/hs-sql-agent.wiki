@@ -1,5 +1,7 @@
 # 📡 API Reference
 
+> Developer guide: these endpoints are for the admin app and integration work.
+
 ## Overview
 
 The REST API is used by the Admin Panel frontend. All API endpoints are prefixed with `/api` and require JWT authentication (except `sign-in` and `sign-up`).
@@ -69,7 +71,7 @@ Response: [{
   "lastUsedAt": "2026-05-22T10:00:00Z",
   "dbManagementId": 1,
   "dbManagementName": "My DB",
-  "allowedTools": "execute_query_safe,get_tables",
+  "allowedTools": "execute_query_sql,get_tables",
   "tableWhitelist": ["users", "orders"],
   "createdAt": "2026-05-01T00:00:00Z"
 }]
@@ -84,7 +86,7 @@ Content-Type: application/json
 {
   "name": "My API Key",
   "dbManagementId": 1,
-  "allowedTools": ["execute_query_safe", "get_tables", "get_columns"],
+  "allowedTools": ["execute_query_sql", "get_tables", "get_columns"],
   "tableWhitelist": ["users", "orders"]
 }
 
@@ -230,7 +232,7 @@ Authorization: Bearer <token>
 
 ### Get Audit Logs
 ```
-GET /api/audit?page=1&pageSize=20&keyId=1&toolName=execute_query_safe&dateFrom=2026-05-01&dateTo=2026-05-22
+GET /api/audit?page=1&pageSize=20&keyId=1&toolName=execute_query_sql&dateFrom=2026-05-01&dateTo=2026-05-22
 Authorization: Bearer <token>
 ```
 
@@ -262,11 +264,9 @@ X-MCP-Server-Key: <mcp-key>
   "id": 1,
   "method": "tools/call",
   "params": {
-    "name": "execute_query_safe",
+    "name": "execute_query_sql",
     "arguments": {
-      "tableName": "users",
-      "selectColumns": [{"field": "id"}, {"field": "name"}],
-      "limit": 10
+      "sql": "SELECT id, name FROM users LIMIT 10"
     }
   }
 }
