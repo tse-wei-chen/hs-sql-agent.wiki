@@ -58,6 +58,24 @@ backend/hs-sql-agent.slnx
 
 Central package management is in `backend/Directory.Packages.props`. All NuGet package versions are defined there.
 
+### Provider-specific Admin migrations
+
+SQLite migrations remain in `Admin.Service` and `Auth.Service`. PostgreSQL migrations and snapshots are kept in `HsSqlAgent.PostgresMigrations`; do not generate a migration for one provider into the other provider's migration directory.
+
+Generate a PostgreSQL Admin migration:
+
+```bash
+dotnet ef migrations add <MigrationName> \
+  --project backend/src/Modules/HsSqlAgent.PostgresMigrations/HsSqlAgent.PostgresMigrations.csproj \
+  --startup-project backend/src/Modules/HsSqlAgent.PostgresMigrations/HsSqlAgent.PostgresMigrations.csproj \
+  --context AdminContext \
+  --output-dir Admin
+```
+
+For Auth changes, use `--context AuthContext --output-dir Auth`.
+
+Always inspect the generated provider types and SQL. PostgreSQL uses separate `__AdminMigrationsHistory` and `__AuthMigrationsHistory` tables. A model change affecting persistent entities may require corresponding SQLite and PostgreSQL migrations.
+
 ## Frontend
 
 ### Install
@@ -129,20 +147,6 @@ Code coverage exclusions (in `Directory.Build.props`):
 - `[*]*.Models.*`
 - `**/Modules/SqlKata.Service/**/*`
 
-## Environment Variables
+## Configuration reference
 
-The backend reads configuration from `appsettings.json` + environment variables. Docker Compose overrides via environment variables:
-
-| Variable | Description |
-| -------- | ----------- |
-| `HMAC_KEY` | MCP HMAC secret key (32+ bytes) |
-| `JWT_KEY` | JWT signing key (32+ bytes) |
-| `JWT_ISS` | JWT issuer |
-| `JWT_AUD` | JWT audience |
-| `JWT_ACCESS_TOKEN_EXPIRATION_MINUTES` | Access token TTL |
-| `JWT_REFRESH_TOKEN_EXPIRATION_DAYS` | Refresh token TTL |
-| `RATE_LIMITING_PERMIT_LIMIT` | Max requests per window |
-| `RATE_LIMITING_WINDOW_SECONDS` | Rate limit window |
-| `RATE_LIMITING_QUEUE_LIMIT` | Queue size for rate limiter |
-| `SqlConfig__Provider` | Global database provider fallback |
-| `SqlConfig__ConnectionString` | Global database connection string fallback |
+The backend reads `appsettings.json` and environment variables; Docker Compose supplies environment overrides. See [[Configuration|Configuration]] for the canonical key list.

@@ -28,13 +28,6 @@ Edit the `.env` file to set your secret keys:
 ```env
 HMAC_KEY=YourMcpHmacSecretKeyHere-AtLeast32Bytes!
 JWT_KEY=YourSuperSecretKeyHere-AtLeast32Bytes!
-JWT_ISS=HS-Agent
-JWT_AUD=HS-Agent-Users
-JWT_ACCESS_TOKEN_EXPIRATION_MINUTES=1
-JWT_REFRESH_TOKEN_EXPIRATION_DAYS=30
-RATE_LIMITING_PERMIT_LIMIT=0
-RATE_LIMITING_WINDOW_SECONDS=0
-RATE_LIMITING_QUEUE_LIMIT=0
 ```
 
 > [!IMPORTANT]
@@ -60,6 +53,8 @@ docker compose up -d
 5. Associate the key with your database connection.
 6. Copy the **Key Value** (only shown once) — you'll need it for client configuration.
 
+The [[Admin Panel|Admin-Panel]] links to screenshots and task-specific guides for each management area.
+
 ## Client Configuration
 
 Add the following to your MCP client configuration:
@@ -81,6 +76,7 @@ Works with **Claude Desktop**, **VS Code (Cline/Roo)**, and **Cursor**.
 
 ## Next Steps
 
-- Explore all [Features](Features) — what this tool can do for you
-- Check the [Admin Panel Guide](Admin-Panel) for managing keys, databases, and permissions
-- See the [FAQ](FAQ) for common questions
+- Use the [[Admin Panel|Admin-Panel]] to choose an administration task.
+- Read [[Security Governance|Security-Governance]] before changing SQL or key limits.
+- Use [[Troubleshooting|Troubleshooting]] when startup or runtime behavior is unexpected.
+- Plan multi-replica storage with [[Distributed Deployment|Distributed-Deployment]].

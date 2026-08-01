@@ -1,34 +1,34 @@
-# ⚡ hs-sql-agent
+# hs-sql-agent
 
-> **Connect AI agents to relational databases with a built-in Admin Panel and clear safety boundaries.**
+> Connect MCP-compatible AI clients to relational databases with server-enforced access, SQL safeguards, human-approved DML, and an operational Admin Panel.
 
-hs-sql-agent helps you chat with your database, manage access, and keep every change visible. If you're here to use the product, start with the user guides. If you're integrating or extending it, jump to the developer docs.
+hs-sql-agent supports SQLite, PostgreSQL, MySQL, SQL Server, Oracle, and Firebird as user databases.
 
-## For Users
+## What it provides
 
-- [Getting Started](Getting-Started) - set up the server and connect your AI client
-- [Features](Features) - see what the product can do
-- [FAQ](FAQ) - common questions and troubleshooting
-- [Admin Panel Guide](Admin-Panel) - manage keys, databases, and tools
-- [Roadmap](Roadmap) - what's coming next
+- schema discovery and governed SQL queries;
+- human MCP Elicitation before DML is committed;
+- database-, table-, and tool-scoped MCP keys;
+- parameterized custom SQL tools;
+- runtime row, timeout, DML, quota, and concurrency safeguards;
+- structured audit history;
+- SQLite/Memory single-instance and PostgreSQL/Redis distributed deployment options.
 
-## For Developers
+## Start here
 
-- [Architecture](Architecture) - how the backend is put together
-- [Configuration](Configuration) - environment variables and runtime settings
-- [Deployment](Deployment) - Docker and production setup
-- [Development](Development) - local dev workflow and tests
-- [API Reference](API-Reference) - REST endpoints for the admin app
-- [MCP Tools Reference](MCP-Tools-Reference) - MCP tool behavior and execution flow
-- [NuGet Package](NuGet-Package) - embed hs-sql-agent in an existing .NET app
+| Goal | Read |
+| --- | --- |
+| Run the server and connect an MCP client | [[Getting Started|Getting-Started]] |
+| Configure databases, keys, users, or audit | [[Admin Panel|Admin-Panel]] |
+| Understand SQL and access safeguards | [[Security Governance|Security-Governance]] |
+| Resolve a runtime problem | [[Troubleshooting|Troubleshooting]] |
+| Deploy to production | [[Deployment|Deployment]] |
+| Embed the server in a .NET application | [[NuGet Package|NuGet-Package]] |
 
-## Supported Databases
+## Technical references
 
-| Database   | Status |
-| ---------- | ------ |
-| SQLite     | ✅     |
-| PostgreSQL | ✅     |
-| MySQL      | ✅     |
-| SQL Server | ✅     |
-| Oracle     | ✅     |
-| FireBird   | ✅     |
+- [[Configuration|Configuration]] — settings and providers
+- [[MCP Tools Reference|MCP-Tools-Reference]] — tool contracts and behavior
+- [[API Reference|API-Reference]] — Admin REST endpoints
+- [[Architecture|Architecture]] — components and request flow
+- [[Development|Development]] — local development and tests

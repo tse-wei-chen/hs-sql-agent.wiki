@@ -1,170 +1,137 @@
-# 📘 MCP Tools Reference
+# MCP Tools Reference
 
-> Developer guide: this page documents the MCP tools exposed to clients and how they behave.
+hs-sql-agent exposes database tools over MCP. The authenticated key determines the user database, allowed tools, table whitelist, and per-key request quota.
 
-## Overview
-
-hs-sql-agent exposes MCP tools that AI agents can discover and invoke. Tools are dynamically filtered per session based on the API key's allowed tools configuration.
-
-## Data Query (DQL) Tools
+## Data query tools
 
 ### `execute_query_sql`
 
-Execute a SELECT SQL statement. The server parses the SQL into a `QueryDefinition`, validates it, applies table whitelist checks, then executes it through the configured SQL strategy.
+Executes one `SELECT` statement.
 
-- **Read-only**: ✅ True
-- **Parameters**:
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `sql` | string | SQL to parse, validate, rebuild, and execute |
 
-| Parameter | Type   | Description                                                    |
-| --------- | ------ | -------------------------------------------------------------- |
-| `sql`     | string | A single SELECT SQL statement to parse, validate, and execute  |
+The parser supports joins, nested conditions, grouping, ordering, limits/offsets, CTEs, subqueries, set operations, window functions, scalar/aggregate functions, `CASE`, and arithmetic expressions.
 
-- **Supported SQL constructs**: `JOIN` (LEFT/RIGHT/INNER/CROSS/FULL/NATURAL), `WHERE` (with nested AND/OR), `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`/`OFFSET`, `DISTINCT`, CTEs (`WITH`/`WITH RECURSIVE`), subqueries, `UNION`/`INTERSECT`/`EXCEPT`, window functions (`OVER PARTITION BY`), scalar/aggregate functions, `CASE WHEN`, arithmetic expressions
+Server policy still controls the maximum returned rows and timeout. A missing or larger requested limit cannot exceed `QueryMaxRows`.
 
 ### `get_columns`
 
-Get column names and data types for a specific table.
+Returns column names, types, nullability, and semantic descriptions.
 
-- **Read-only**: ✅ True
-- **Parameters**:
-
-| Parameter   | Type   | Description                     |
-| ----------- | ------ | ------------------------------- |
-| `tableName` | string | Name of the table               |
-| `schema`    | string | Schema name (optional)          |
-
-- **Response**: Returns column metadata including:
-  - Column name
-  - Data type
-  - Is nullable
-  - Semantic descriptions (if defined in Semantic Layer)
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `tableName` | string | Table name |
+| `schema` | string | Optional schema name |
 
 ### `get_tables`
 
-Get all tables in the database (respects table whitelist if configured).
+Lists tables available to the key, including semantic descriptions when configured. The table whitelist is applied.
 
-- **Read-only**: ✅ True
-- **Parameters**:
-
-| Parameter | Type   | Description                     |
-| --------- | ------ | ------------------------------- |
-| `schema`  | string | Schema name (optional)          |
-
-- **Response**: Returns table list including:
-  - Table name
-  - Schema
-  - Semantic descriptions (if defined in Semantic Layer)
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `schema` | string | Optional schema name |
 
 ### `get_schemas`
 
-Get schemas in the database.
+Lists database schemas. It takes no caller-provided parameters.
 
-- **Read-only**: ✅ True
-- **Parameters**: None
+### `update_semantic_layer`
 
-## Data Manipulation (DML) Tools
+Updates table and column descriptions used by schema discovery. Availability depends on the key's allowed tools.
+
+## Data manipulation tool
 
 ### `execute_dml_sql`
 
-Execute one INSERT, UPDATE, or DELETE SQL using **MCP Elicitation** for real human-in-the-loop approval.
+Executes one `INSERT`, `UPDATE`, or `DELETE` through MCP Elicitation.
 
-- **Read-only**: ❌ False
-- **Safety Protocol**:
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `sql` | string | A single DML statement |
 
-1. **Dry-run**: The server executes the DML inside an uncommitted transaction, then rolls back
-2. **Elicit**: The server calls `ElicitAsync()` — the MCP client shows an interactive prompt to the **human user** showing how many rows would be affected
-3. **User decides**: The user presses **Accept** to commit or **Decline** to cancel
-4. **Execute**: The server commits or rolls back accordingly
+`McpServer` and `CancellationToken` are injected by the MCP framework and are not caller arguments.
 
-> ⚠️ **The AI agent cannot auto-confirm DML.** The tool handler blocks on `ElicitAsync()` and only resumes when the user responds through the client UI. If the client does not support Elicitation (`ClientCapabilities.Elicitation == null`), the tool returns an error.
+### Safety flow
 
-![Example DML approval prompt](assets/dml-approval-prompt.png)
+1. Parse and validate the DML and table access.
+2. Enforce the `UPDATE`/`DELETE` `WHERE` policy.
+3. Execute inside a transaction.
+4. Reject and roll back if affected rows exceed `DmlMaxAffectedRows`.
+5. Roll back the dry run and obtain the affected-row count.
+6. Call `McpServer.ElicitAsync()` so the MCP client prompts the human user.
+7. Commit only after the human explicitly accepts.
+8. Record result, affected rows, approval status, duration, and any error category.
 
-- **Parameters**:
+An AI agent cannot supply a confirmation token or make a second tool call to bypass Elicitation. A policy denial cannot be overridden by approval. If the client does not advertise Elicitation support, the server refuses to execute the change.
 
-| Parameter | Type   | Description                                                    |
-| --------- | ------ | -------------------------------------------------------------- |
-| `sql`     | string | A single INSERT, UPDATE, or DELETE SQL statement               |
+**Human approval prompt** — the client shows the SQL target and dry-run affected-row count before submission.
 
-- **Supported DML**: `INSERT INTO table (columns) VALUES (...)`, `UPDATE table SET col = val [...] WHERE ...`, `DELETE FROM table WHERE ...`
+[![MCP DML approval prompt](assets/dml-approval-prompt.png)](assets/dml-approval-prompt.png)
 
-## Custom Tools Strategy
+## Custom SQL tools
 
-> **Use Custom Tools for any query that is predictable, repetitive, or domain-specific.** The more complex the query, the more you benefit from Custom Tools over generic `execute_query_sql`.
+Custom tools are created in the Admin Panel and injected into eligible MCP sessions. They are useful for predictable or domain-specific operations because the AI client supplies only declared parameters instead of generating full SQL.
 
-### Why Custom Tools?
+| Concern | Raw SQL tool | Custom tool |
+| --- | --- | --- |
+| Structure | Written by the AI client | Defined by an administrator |
+| Invocation | Full SQL string | Structured parameter values |
+| Best use | Exploration and one-off analysis | Repeated reports and business operations |
+| Server policy | Enforced | Enforced |
+| Audit | Structured event | Structured event with custom tool name |
 
-| Concern | `execute_query_sql` (Raw SQL) | Custom Tool |
-|---|---|---|
-| **LLM thinking tokens** | Medium — LLM must write the full SQL including tables, columns, conditions each time | Minimal — LLM passes only a few variable parameters (`{{param}}`) |
-| **Parameter passing** | Raw SQL string | Structured — LLM sends only the handful of `{{param}}` values |
-| **Hallucination risk** | Medium — LLM can invent column names or wrong SQL syntax | Lower — SQL is pre-defined by admin, LLM only fills values |
-| **Query complexity** | Full SQL supported (joins, CTEs, window functions, etc.) | Unlimited — supports any SQL the admin can write |
-| **Token usage per call** | Moderate (full SQL statement) | Small (only parameter values) |
-| **Determinism** | Depends on LLM SQL-writing ability | Fully deterministic — SQL is fixed, only params vary |
-
-### When to use each approach
-
-| Scenario | Recommended Tool |
-|---|---|
-| **Exploratory/ad-hoc queries** — "Show me the users who signed up last month" | `execute_query_sql` (flexible) |
-| **One-off schema discovery** — "What tables exist?" | `get_tables` / `get_columns` / `get_schemas` |
-| **Repetitive business queries** — "Calculate churn rate for Q1 2026" | **Custom Tool** (e.g., `calculate_churn_rate`) |
-| **Complex joins with fixed structure** — "Get order details with customer info for order X" | **Custom Tool** (SQL is fixed, just pass order ID) |
-| **Domain metrics** — "What's the current inventory value for warehouse Y?" | **Custom Tool** |
-| **Uncertain/unpredictable queries** — "I need to explore the data, not sure what I'm looking for" | `execute_query_sql` |
-
-### How to create an effective Custom Tool
-
-1. **Identify the query pattern** — What SQL do you find yourself running repeatedly?
-2. **Generalize with parameters** — Use `{{parameterName}}` for the parts that change
-3. **Test in Admin Panel** — Verify the tool works with sample inputs
-4. **Name it descriptively** — The AI agent will see the tool name and description, so make them clear (e.g., `calculate_churn_rate`)
-5. **Document parameters well** — Good descriptions help the LLM understand what to pass
+Custom query tools enforce table access, maximum rows, timeout, and SQL concurrency. Custom DML tools additionally enforce DML guardrails and the same human Elicitation workflow.
 
 ### Example
 
-A custom tool `get_customer_orders` with:
-- **SQL**: `SELECT * FROM orders WHERE customer_id = {{customerId}} AND status = {{status}} ORDER BY created_at DESC LIMIT {{limit}}`
-- **Parameters**: `customerId` (number), `status` (string), `limit` (number)
-- **AI invocation**: LLM passes `{ customerId: 42, status: "shipped", limit: 10 }` — no SQL knowledge needed
+A custom tool named `get_customer_orders` can define a query with `customerId`, `status`, and `limit` parameters. The AI client invokes it with:
 
-### Summary
-
-- ✅ **Use Custom Tools** for any query you can predict in advance
-- ✅ **Use `execute_query_sql`** for exploration and unpredictable analysis
-- ✅ Custom Tools = fewer tokens, less hallucination, more precise results
-
-## Custom Tool Technical Details
-
-Custom tools are defined in the Admin Panel and automatically exposed as MCP tools. They support:
-
-- **Parameterized queries** with `{{parameterName}}` syntax
-- **Query (SELECT)** or **DML (INSERT/UPDATE/DELETE)** operations
-- **Dynamic parameter injection** — AI passes context-aware arguments
-
-Each custom tool appears as a separate MCP function with its own schema based on the defined parameters.
-
-## Tool Execution Flow
-
-```
-AI Agent → Tool Discovery (list tools)
-  → Select Tool → Invoke with parameters
-    → [Auth] Validate API key permissions
-    → [Parse] SQL tokenizer + parser → QueryDefinition / DmlDefinition
-    → [Validate] DefinitionValidator + table whitelist checks
-    → [Build] (SELECT) Convert to SqlKata Query object
-         OR  (DML)  Dry-run inside uncommitted transaction
-    → [Compile] Dialect-specific SQL generation
-    → [Execute] (SELECT) Run against target database
-         OR  (DML)  ElicitAsync() → user approves → commit
-    → [Audit] Log execution details
-    → Return result to AI Agent
+```json
+{
+  "customerId": 42,
+  "status": "shipped",
+  "limit": 10
+}
 ```
 
-## Future Tools
+The database structure stays administrator-controlled while the caller provides only values.
 
-| Tool                    | Status | Description                                   |
-| ----------------------- | ------ | --------------------------------------------- |
-| `save_query`            | 🔜     | Save query for AI agent                       |
-| `update_semantic_layer` | 🔜     | Let AI agent update/enrich the Semantic Layer  |
+## MCP key behavior
+
+- Tool discovery returns only tools allowed by the key.
+- Table access is checked for nested queries and DML definitions.
+- `Inherit` keys use runtime security-policy request defaults.
+- `Custom` keys use their own request count/window.
+- `Unlimited` disables only the authenticated-key quota; all other safeguards remain active.
+- Expired or revoked keys fail authentication.
+- Editing or immediately rotating/revoking a key invalidates cached authorization.
+
+## Execution flow
+
+```text
+AI client
+  -> tools/list or tools/call
+  -> authenticate MCP key
+  -> filter tools and database scope
+  -> acquire request and SQL limits
+  -> parse and validate definition
+  -> compile dialect-specific SQL
+  -> query, or DML dry-run + Elicitation
+  -> write structured audit event
+  -> return result
+```
+
+## Errors
+
+| Condition | Result |
+| --- | --- |
+| Key/IP quota exhausted | HTTP 429 with `Retry-After` |
+| SQL concurrency exhausted | Server-busy tool error |
+| Table or tool denied | Authorization/validation error |
+| Query/DML violates runtime policy | Security-policy denial |
+| DML client lacks Elicitation | Refused without execution |
+| Human declines DML | Cancelled and audited |
+
+See [[Admin Panel|Admin-Panel]] for key and custom-tool management.

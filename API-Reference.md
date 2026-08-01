@@ -1,260 +1,203 @@
-# 📡 API Reference
+# API Reference
 
-> Developer guide: these endpoints are for the admin app and integration work.
-
-## Overview
-
-The REST API is used by the Admin Panel frontend. All API endpoints are prefixed with `/api` and require JWT authentication (except `sign-in` and `sign-up`).
+The REST API powers the Admin Panel. Routes are prefixed with `/api`; except for first-run and authentication operations, requests require `Authorization: Bearer <access-token>` and the matching role permission.
 
 ## Authentication
 
-### Sign In
-```
-POST /api/auth/sign-in
-Content-Type: application/json
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/Auth/first-run` | Check whether first-run registration is available |
+| `POST` | `/api/Auth/sign-up` | Create the initial/admin account when allowed |
+| `POST` | `/api/Auth/sign-in` | Obtain access and refresh tokens |
+| `POST` | `/api/Auth/refresh-token` | Refresh the authentication session |
+| `POST` | `/api/Auth/sign-out` | Revoke the current session |
 
-{
-  "username": "admin",
-  "password": "your-password"
-}
+The frontend refreshes permission-driven navigation and controls immediately when sign-in, sign-out, or token refresh changes the stored session.
 
-Response: {
-  "accessToken": "eyJ...",
-  "refreshToken": "eyJ...",
-  "expiresIn": 60
-}
-```
+## Runtime security policy
 
-### Sign Up
-```
-POST /api/auth/sign-up
-Content-Type: application/json
+### Read policy
 
-{
-  "username": "admin",
-  "password": "your-password"
-}
-
-Response: {
-  "accessToken": "eyJ...",
-  "refreshToken": "eyJ..."
-}
-```
-
-### Refresh Token
-```
-POST /api/auth/refresh
-Content-Type: application/json
-
-{
-  "refreshToken": "eyJ..."
-}
-
-Response: {
-  "accessToken": "eyJ...",
-  "refreshToken": "eyJ..."
-}
-```
-
-## MCP Keys
-
-### List Keys
-```
-GET /api/mcp-keys
+```http
+GET /api/runtime/security
 Authorization: Bearer <token>
+```
 
-Response: [{
-  "id": 1,
-  "name": "My Key",
-  "keyPrefix": "hs-...",
-  "isActive": true,
-  "lastUsedAt": "2026-05-22T10:00:00Z",
+Requires `/runtime/security.view`.
+
+### Update policy
+
+```http
+PUT /api/runtime/security
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "queryMaxRows": 1000,
+  "queryTimeoutSeconds": 30,
+  "requireWhereForUpdate": true,
+  "requireWhereForDelete": true,
+  "allowFullTableUpdate": false,
+  "allowFullTableDelete": false,
+  "dmlMaxAffectedRows": 100,
+  "keyPermitLimit": 120,
+  "keyWindowSeconds": 60,
+  "maxConcurrentSql": 16
+}
+```
+
+Requires `/runtime/security.edit`. The response includes `updatedAt` and `updatedBy`. Invalid values return HTTP 400; see [[Security Governance|Security-Governance]] for supported ranges.
+
+## MCP key lifecycle
+
+### List keys
+
+```http
+GET /api/runtime/mcp-keys
+Authorization: Bearer <token>
+```
+
+Each item includes active/expired status, an expiring-within-seven-days flag, database and tool restrictions, rate-limit mode, configured overrides, and effective request/window values.
+
+### Issue key
+
+```http
+POST /api/runtime/mcp-keys
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "analytics-agent",
+  "expiresAt": "2026-12-31T23:59:59Z",
+  "allowedTools": "execute_query_sql,get_tables,get_columns",
+  "corsAllowedOrigins": "https://agent.example.com",
   "dbManagementId": 1,
-  "dbManagementName": "My DB",
-  "allowedTools": "execute_query_sql,get_tables",
-  "tableWhitelist": ["users", "orders"],
-  "createdAt": "2026-05-01T00:00:00Z"
-}]
+  "tableWhitelist": "public.orders,public.customers",
+  "rateLimitMode": "Custom",
+  "permitLimitOverride": 60,
+  "windowSecondsOverride": 60
+}
 ```
 
-### Issue Key
-```
-POST /api/mcp-keys
+The response contains `plaintextKey` once. It cannot be retrieved later. `rateLimitMode` accepts `Inherit`, `Custom`, or `Unlimited`; override values are required only for `Custom`.
+
+### Edit key
+
+```http
+PUT /api/runtime/mcp-keys/{id}
 Authorization: Bearer <token>
 Content-Type: application/json
 
 {
-  "name": "My API Key",
+  "name": "analytics-agent-readonly",
+  "expiresAt": null,
+  "allowedTools": "execute_query_sql,get_tables,get_columns",
+  "corsAllowedOrigins": null,
   "dbManagementId": 1,
-  "allowedTools": ["execute_query_sql", "get_tables", "get_columns"],
-  "tableWhitelist": ["users", "orders"]
-}
-
-Response: {
-  "id": 1,
-  "keyValue": "hs-xxxxx...",  // shown only once!
-  "name": "My API Key",
-  ...
+  "tableWhitelist": "public.orders",
+  "rateLimitMode": "Inherit",
+  "permitLimitOverride": null,
+  "windowSecondsOverride": null
 }
 ```
 
-### Revoke Key
-```
-DELETE /api/mcp-keys/{id}
-Authorization: Bearer <token>
+The authorization cache for the changed key is invalidated after persistence.
 
-Response: 204 No Content
-```
+### Duplicate key
 
-## Database Management
-
-### List Connections
-```
-GET /api/db-management
-Authorization: Bearer <token>
-```
-
-### Add Connection
-```
-POST /api/db-management
+```http
+POST /api/runtime/mcp-keys/{id}/clone
 Authorization: Bearer <token>
 Content-Type: application/json
 
 {
-  "name": "Production DB",
-  "provider": "PostgreSQL",
-  "connectionString": "Host=...;Database=...;Username=...;Password=..."
+  "name": "analytics-agent-copy",
+  "expiresAt": null
 }
 ```
 
-### Update Connection
-```
-PUT /api/db-management/{id}
+The new key copies database, tools, tables, CORS, and rate-limit restrictions and returns a new one-time `plaintextKey`.
+
+### Rotate key
+
+```http
+POST /api/runtime/mcp-keys/{id}/rotate
 Authorization: Bearer <token>
 Content-Type: application/json
 
 {
-  "name": "Production DB",
-  "provider": "PostgreSQL",
-  "connectionString": "Host=...;Database=...;Username=...;Password=..."
+  "gracePeriodMinutes": 15,
+  "expiresAt": "2027-01-31T23:59:59Z"
 }
 ```
 
-### Delete Connection
-```
-DELETE /api/db-management/{id}
+`gracePeriodMinutes` must be between 0 and 1,440. Zero revokes the old key immediately; a positive value shortens its expiry to the grace-period end. The response contains the replacement secret once.
+
+### Revoke key
+
+```http
+POST /api/runtime/mcp-keys/{id}/revoke
 Authorization: Bearer <token>
 ```
 
-### Test Connection
-```
-POST /api/db-management/{id}/test
-Authorization: Bearer <token>
+### Test a key database connection
 
-Response: {
-  "success": true,
-  "message": "Connection successful",
-  "elapsedMs": 123
-}
-```
-
-## Semantic Layer
-
-### Get Semantic Metadata
-```
-GET /api/semantic?dbManagementId=1
-Authorization: Bearer <token>
-```
-
-### Update Semantic Metadata
-```
-PUT /api/semantic
+```http
+POST /api/runtime/mcp-keys/test-db-connection
 Authorization: Bearer <token>
 Content-Type: application/json
-
-{
-  "dbManagementId": 1,
-  "tables": [
-    {
-      "name": "users",
-      "displayName": "Users",
-      "description": "User accounts table",
-      "columns": [
-        {
-          "name": "id",
-          "displayName": "User ID",
-          "description": "Primary key"
-        }
-      ]
-    }
-  ]
-}
 ```
 
-## Custom Tools
+The request can reference an existing DB Management entry or provide a new connection definition. Access is allowed to users with MCP-key create or DB-management create/edit permission.
 
-### List Custom Tools
-```
-GET /api/custom-tools
+## Audit API
+
+### Query events
+
+```http
+GET /api/runtime/audit?page=1&pageSize=20&action=mcp.query.executed&result=success&accessKeyId=1&toolName=execute_query_sql
 Authorization: Bearer <token>
 ```
 
-### Create Custom Tool
-```
-POST /api/custom-tools
-Authorization: Bearer <token>
-Content-Type: application/json
+Supported query parameters:
 
-{
-  "name": "calculate_churn_rate",
-  "description": "Calculate churn rate for a given period",
-  "type": "Query",
-  "dbManagementId": 1,
-  "parametersJson": "[{\"name\":\"startDate\",\"type\":\"string\",\"description\":\"Start date\"}]",
-  "queryJson": "...",
-  "dmlJson": null
-}
-```
+| Parameter | Description |
+| --- | --- |
+| `page`, `pageSize` | Pagination |
+| `action` | Exact/selected event action |
+| `keyword` | Search relevant event text |
+| `from`, `to` | Date/time range |
+| `result` | For example `success`, `failed`, or `cancelled` |
+| `actor` | Administrator or key actor |
+| `dbManagementId` | User database definition |
+| `accessKeyId` | MCP key |
+| `toolName` | Built-in or custom MCP tool |
 
-### Update Custom Tool
-```
-PUT /api/custom-tools/{id}
-Authorization: Bearer <token>
-```
+The response contains `items`, `page`, `pageSize`, and `totalCount`. Events may include request/session IDs, database, tool, operation, duration, row counts, approval status, error category, and normalized SQL definition.
 
-### Delete Custom Tool
-```
-DELETE /api/custom-tools/{id}
+### Daily summary
+
+```http
+GET /api/runtime/audit/daily-summary?days=7
 Authorization: Bearer <token>
 ```
 
-## Audit Logs
+Returns daily success and failure counts.
 
-### Get Audit Logs
-```
-GET /api/audit?page=1&pageSize=20&keyId=1&toolName=execute_query_sql&dateFrom=2026-05-01&dateTo=2026-05-22
-Authorization: Bearer <token>
-```
+## Other Admin APIs
 
-## Dashboard
+| Controller route | Operations |
+| --- | --- |
+| `/api/DbManagement` | Create, list, read, update, delete, and browse schemas/tables/columns |
+| `/api/DbSemantic` | Read, create/update, and delete semantic metadata |
+| `/api/CustomSqlTool` | CRUD, parse SQL, and test execution |
+| `/api/Member` | Create/list members, assign roles, and delete members |
+| `/api/Role` | CRUD roles and list permission/action templates |
+| `/api/Credential/status` | Inspect credential status |
 
-### Get Dashboard Data
-```
-GET /api/dashboard
-Authorization: Bearer <token>
+## MCP protocol endpoint
 
-Response: {
-  "totalKeys": 5,
-  "activeKeys": 3,
-  "totalQueries": 1234,
-  "recentAuditLogs": [...]
-}
-```
-
-## MCP Endpoint
-
-### MCP Protocol
-```
+```http
 POST /mcp
 Content-Type: application/json
 X-MCP-Server-Key: <mcp-key>
@@ -272,30 +215,19 @@ X-MCP-Server-Key: <mcp-key>
 }
 ```
 
-The MCP endpoint supports:
-- `tools/list` — List available tools for this session
-- `tools/call` — Invoke a specific tool
+Available tools are filtered using the authenticated key's tool allowlist.
 
-## Error Responses
+## Common status codes
 
-```json
-{
-  "type": "https://tools.ietf.org/html/rfc7231#section-6.5.1",
-  "title": "Unauthorized",
-  "status": 401,
-  "detail": "Invalid or expired token"
-}
-```
+| Status | Meaning |
+| ---: | --- |
+| 200 | Successful request |
+| 204 | Successful request without response body |
+| 400 | Invalid body, range, or operation state |
+| 401 | Missing or invalid authentication |
+| 403 | Authenticated but missing permission |
+| 404 | Resource not found |
+| 429 | IP or MCP-key request quota exhausted; inspect `Retry-After` |
+| 503 | A `FailClosed` distributed limiter cannot reach Redis |
 
-Common HTTP status codes:
-| Status | Description |
-| ------ | ----------- |
-| 200    | Success     |
-| 201    | Created     |
-| 204    | No Content  |
-| 400    | Bad Request |
-| 401    | Unauthorized|
-| 403    | Forbidden   |
-| 404    | Not Found   |
-| 429    | Rate Limit Exceeded |
-| 500    | Internal Server Error |
+See [[Admin Panel|Admin-Panel]] and [[Security Governance|Security-Governance]] for user-facing workflows.

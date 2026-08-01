@@ -1,37 +1,117 @@
-# ⚙️ Configuration
+# Configuration
 
-> Developer guide: use this page when you need to change runtime settings, secrets, or environment variables.
+hs-sql-agent reads `appsettings.json` and ASP.NET Core environment variables. Environment variables have the highest priority; use a double underscore (`__`) for nested keys.
 
-## Environment Variables
+## Required Secrets
 
-hs-sql-agent is configured via environment variables (or `appsettings.json` for local development).
+| Docker `.env` variable | ASP.NET Core key | Description |
+| --- | --- | --- |
+| `HMAC_KEY` | `McpKeySettings__HmacSecretKey` | MCP access-key signing secret, minimum 32 UTF-8 bytes |
+| `JWT_KEY` | `JwtSettings__SecretKey` | JWT signing secret, minimum 32 UTF-8 bytes |
 
-### Required Settings
+The application refuses to start when either secret is too short. Never deploy the example values.
 
-| Variable    | Description                           | Example                             |
-| ----------- | ------------------------------------- | ----------------------------------- |
-| `HMAC_KEY`  | MCP HMAC secret key (minimum 32 bytes)| `YourMcpHmacSecretKeyHere-...`      |
-| `JWT_KEY`   | JWT signing key (minimum 32 bytes)    | `YourSuperSecretKeyHere-...`        |
+## Admin Database
 
-> [!IMPORTANT]
-> Both keys **must be at least 32 bytes** (UTF-8 encoded). The application will fail to start if this requirement is not met.
+| Docker `.env` variable | Default | Description |
+| --- | --- | --- |
+| `ADMIN_DATABASE_PROVIDER` | `Sqlite` | `Sqlite` or `Postgres` |
+| `ADMIN_DATABASE_CONNECTION_STRING` | `Data Source=/app/data/hsqlagent.db` | Admin/Auth database connection string |
 
-### JWT Settings
+Equivalent application settings:
 
-| Variable                              | Default       | Description                    |
-| ------------------------------------- | ------------- | ------------------------------ |
-| `JWT_ISS`                             | `HS-Agent`    | JWT issuer                     |
-| `JWT_AUD`                             | `HS-Agent-Users` | JWT audience                |
-| `JWT_ACCESS_TOKEN_EXPIRATION_MINUTES` | `1`           | Access token lifetime (minutes)|
-| `JWT_REFRESH_TOKEN_EXPIRATION_DAYS`   | `30`          | Refresh token lifetime (days)  |
+```json
+"AdminDatabase": {
+  "Provider": "Sqlite",
+  "ConnectionString": "Data Source=hsqlagent.db"
+}
+```
 
-### SqlConfig (Global Database Fallback)
+SQLite is the single-instance default. PostgreSQL is recommended when multiple application replicas need shared users, roles, MCP keys, database definitions, policy, and audit state. See [[Distributed Deployment|Distributed-Deployment]] for migration details.
 
-| Variable | Default | Description |
-| -------- | ------- | ----------- |
-| (none)   | —       | Configured via `appsettings.json` or env vars |
+The legacy `AppConnectionString` key remains a fallback for existing installations, but new configurations should use `AdminDatabase`.
 
-A global `SqlConfig` section can be set in `appsettings.json` as a fallback database connection. Per-key connections in the Admin Panel override this.
+## Cache
+
+| ASP.NET Core key | Default | Description |
+| --- | --- | --- |
+| `CacheConfig__Provider` | `Memory` | `Memory` or `Redis` |
+| `CacheConfig__ConnectionString` | empty | Required when the cache provider is Redis |
+| `CacheConfig__KeyPrefix` | `hsqlagent:cache:` | Redis cache namespace |
+
+The cache provider is independent from the request limiter and SQL concurrency providers. Selecting Redis cache does not automatically make rate limiting distributed.
+
+## Request Rate Limiting
+
+The global IP policy runs before MCP authentication. After authentication, each MCP key has its own partition and can inherit the security policy, use custom limits, or be unlimited.
+
+### Limit values
+
+| Docker `.env` variable | Default | Description |
+| --- | --- | --- |
+| `RATE_LIMITING_PERMIT_LIMIT` | `0` | Global IP permits per window; `0` disables the IP limit |
+| `RATE_LIMITING_WINDOW_SECONDS` | `0` | Global IP window; `0` disables the IP limit |
+| `RATE_LIMITING_QUEUE_LIMIT` | `0` | Reserved; distributed queuing is not implemented and this should remain `0` |
+
+Per-key defaults (`KeyPermitLimit` and `KeyWindowSeconds`) are managed under the runtime security policy in the Admin Panel.
+
+### Provider
+
+| Docker `.env` variable | Default | Description |
+| --- | --- | --- |
+| `RATE_LIMITER_PROVIDER` | `Memory` | `Memory` or `Redis` |
+| `RATE_LIMITER_CONNECTION_STRING` | empty | Required for Redis |
+| `RATE_LIMITER_FAILURE_MODE` | `FailClosed` | `FailClosed` returns 503 when Redis is unavailable; `FailOpen` allows the request |
+| `RATE_LIMITER_KEY_PREFIX` | `hsqlagent:ratelimit:` | Redis key namespace; must match on every replica |
+
+The Redis provider uses an atomic Lua operation for increment, expiry, and remaining TTL. IP and MCP-key limits share this provider.
+
+## Security Policy Synchronization
+
+| Docker `.env` variable | Default | Description |
+| --- | --- | --- |
+| `SECURITY_POLICY_SYNC_PROVIDER` | `Memory` | `Memory` or `Redis` |
+| `SECURITY_POLICY_SYNC_CONNECTION_STRING` | empty | Required for Redis |
+| `SECURITY_POLICY_SYNC_KEY_PREFIX` | `hsqlagent:security-policy:` | Redis snapshot/channel namespace |
+| `SECURITY_POLICY_SYNC_REFRESH_INTERVAL_SECONDS` | `30` | Shared Admin DB polling interval and missed-notification fallback |
+
+Redis mode stores the latest policy snapshot and publishes changes to all replicas. Database polling remains enabled as a recovery path. The refresh interval must be greater than zero.
+
+## SQL Concurrency
+
+`MaxConcurrentSql` is configured in the Admin Panel security policy. Its scope depends on the provider:
+
+- `Memory`: maximum per application instance.
+- `Redis`: maximum across the whole cluster.
+
+| Docker `.env` variable | Default | Description |
+| --- | --- | --- |
+| `SQL_CONCURRENCY_PROVIDER` | `Memory` | `Memory` or `Redis` |
+| `SQL_CONCURRENCY_CONNECTION_STRING` | empty | Required for Redis |
+| `SQL_CONCURRENCY_FAILURE_MODE` | `FailClosed` | Reject or bypass when Redis is unavailable |
+| `SQL_CONCURRENCY_KEY` | `hsqlagent:sql-concurrency` | Shared Redis sorted-set key |
+| `SQL_CONCURRENCY_LEASE_SECONDS` | `30` | Lease TTL; minimum 2 seconds |
+
+Redis leases renew while SQL is executing and expire automatically if an instance terminates unexpectedly.
+
+## Runtime Security Policy
+
+Query limits, SQL timeout, DML safeguards, default MCP-key quota, and `MaxConcurrentSql` are stored in the Admin database and edited under **Runtime > Security Policy**. They are not static environment variables. In distributed mode, `SecurityPolicySync` propagates these values across replicas.
+
+See [[Security Governance|Security-Governance]] for defaults, valid ranges, and enforcement behavior.
+
+## JWT Settings
+
+| Docker `.env` variable | Default | Description |
+| --- | --- | --- |
+| `JWT_ISS` | `HS-Agent` | JWT issuer |
+| `JWT_AUD` | `HS-Agent-Users` | JWT audience |
+| `JWT_ACCESS_TOKEN_EXPIRATION_MINUTES` | `10` in `.env.example` | Access token lifetime |
+| `JWT_REFRESH_TOKEN_EXPIRATION_DAYS` | `1` in `.env.example` | Refresh token lifetime |
+
+## Global User-Database Fallback
+
+This database is queried by MCP tools and is separate from the Admin database:
 
 ```json
 "SqlConfig": {
@@ -40,99 +120,8 @@ A global `SqlConfig` section can be set in `appsettings.json` as a fallback data
 }
 ```
 
-Environment variable override:
-- `SqlConfig__Provider`
-- `SqlConfig__ConnectionString`
+Environment overrides are `SqlConfig__Provider` and `SqlConfig__ConnectionString`. A database selected for an MCP key in the Admin Panel takes precedence.
 
-### Rate Limiting
+## Example file
 
-| Variable                       | Default | Description                           |
-| ------------------------------ | ------- | ------------------------------------- |
-| `RATE_LIMITING_PERMIT_LIMIT`   | `0`     | Max requests per window (0 = disabled)|
-| `RATE_LIMITING_WINDOW_SECONDS` | `0`     | Rate limit time window (0 = disabled) |
-| `RATE_LIMITING_QUEUE_LIMIT`    | `0`     | Max queued requests                   |
-
-### ASP.NET Core Settings
-
-| Variable           | Default                | Description           |
-| ------------------ | ---------------------- | --------------------- |
-| `ASPNETCORE_URLS`  | `http://localhost:8080` | Server listen address |
-
-## appsettings.json (Local Development)
-
-For local development, create `backend/src/ToolBox/appsettings.json` from the example:
-
-```bash
-cp backend/src/ToolBox/appsettings.Example.json backend/src/ToolBox/appsettings.json
-```
-
-The actual file content:
-
-```json
-{
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information",
-      "Microsoft.AspNetCore": "Warning",
-      "Microsoft.EntityFrameworkCore.Database.Command": "Information"
-    }
-  },
-  "AllowedHosts": "*",
-  "ASPNETCORE_URLS": "http://localhost:8080",
-  "AppConnectionString": "Data Source=hsqlagent.db",
-  "McpKeySettings": {
-    "HmacSecretKey": "YourMcpHmacSecretKeyHere-AtLeast32Bytes!"
-  },
-  "JwtSettings": {
-    "SecretKey": "YourSuperSecretKeyHere-AtLeast32Bytes!",
-    "Issuer": "YourAppIssuer",
-    "Audience": "YourAppAudience",
-    "AccessTokenExpirationMinutes": 60,
-    "RefreshTokenExpirationDays": 30
-  },
-  "SqlConfig": {
-    "Provider": "Postgres",
-    "ConnectionString": "Host=localhost;Port=5432;Database=mydb;Username=myuser;Password=mypassword"
-  },
-  "RateLimiting": {
-    "PermitLimit": 0,
-    "WindowSeconds": 0,
-    "QueueLimit": 0
-  }
-}
-```
-
-## Docker Compose
-
-For Docker deployment, all settings are configured via environment variables in `docker-compose.yml`:
-
-```yaml
-services:
-  hs-sql-agent:
-    image: ghcr.io/tse-wei-chen/hs-sql-agent:latest
-    container_name: hs-sql-agent
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./data:/app/data
-    environment:
-      - AppConnectionString=Data Source=/app/data/hsqlagent.db
-      - McpKeySettings__HmacSecretKey=${HMAC_KEY}
-      - JwtSettings__SecretKey=${JWT_KEY}
-      - JwtSettings__Issuer=${JWT_ISS}
-      - JwtSettings__Audience=${JWT_AUD}
-      - JwtSettings__AccessTokenExpirationMinutes=${JWT_ACCESS_TOKEN_EXPIRATION_MINUTES}
-      - JwtSettings__RefreshTokenExpirationDays=${JWT_REFRESH_TOKEN_EXPIRATION_DAYS}
-      - RateLimiting__PermitLimit=${RATE_LIMITING_PERMIT_LIMIT}
-      - RateLimiting__WindowSeconds=${RATE_LIMITING_WINDOW_SECONDS}
-      - RateLimiting__QueueLimit=${RATE_LIMITING_QUEUE_LIMIT}
-    restart: unless-stopped
-```
-
-## Configuration Precedence
-
-1. Environment variables (highest priority)
-2. `appsettings.json` (local development only)
-3. Application defaults (lowest priority)
-
-Environment variable names use double-underscore (`__`) as a separator for nested configuration keys (e.g., `JwtSettings__SecretKey`).
+Use [`backend/src/ToolBox/appsettings.Example.json`](https://github.com/tse-wei-chen/hs-sql-agent/blob/main/backend/src/ToolBox/appsettings.Example.json) as the complete settings example. Copy it to `appsettings.json` for local development and never commit real secrets.

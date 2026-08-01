@@ -1,123 +1,74 @@
-# 🐳 Deployment
+# Deployment
 
-> Developer guide: this page covers Docker and production deployment details.
+Use the supplied Docker image and Compose file for a standalone service. See [[Distributed Deployment|Distributed-Deployment]] when multiple replicas must share enforcement state.
 
-## Docker Deployment (Recommended)
+## Single-instance deployment
 
-### Prerequisites
-
-- [Docker](https://docs.docker.com/get-docker/)
-- [Docker Compose](https://docs.docker.com/compose/install/)
-
-### Steps
-
-1. **Clone the repository**
+Prerequisites are Docker and Docker Compose.
 
 ```bash
 git clone https://github.com/tse-wei-chen/hs-sql-agent.git
 cd hs-sql-agent
-```
-
-2. **Configure environment**
-
-```bash
 cp .env.example .env
 ```
 
-Edit `.env` with strong, unique secrets:
-
-```env
-HMAC_KEY=<your-32+byte-hmac-key>
-JWT_KEY=<your-32+byte-jwt-key>
-```
-
-3. **Launch**
+Replace `HMAC_KEY` and `JWT_KEY` with unique secrets of at least 32 UTF-8 bytes, then start the service:
 
 ```bash
 docker compose up -d
-```
-
-4. **Verify**
-
-```bash
 docker compose logs -f
 ```
 
-### Data Persistence
+- Admin Panel: `http://localhost:8080`
+- MCP endpoint: `http://localhost:8080/mcp`
+- REST API: `http://localhost:8080/api/*`
 
-- SQLite database is stored at `./data/hsqlagent.db` (mounted volume)
-- This volume persists across container restarts
+The default topology uses SQLite and in-process Memory providers. See [[Getting Started|Getting-Started]] for first-time Admin and client setup.
 
-### Updating
+## Persistence and backup
+
+Compose mounts `./data` at `/app/data`; the default Admin/Auth database is `./data/hsqlagent.db` on the host. Back it up before upgrades or provider migration.
+
+User-database backups are independent from the internal Admin/Auth database.
+
+## Reverse proxy
+
+Terminate TLS at the ingress and forward requests to port 8080. Preserve the original host, protocol, and client address.
+
+```nginx
+location / {
+    proxy_pass http://hs-sql-agent:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+The IP limiter reads `HttpContext.Connection.RemoteIpAddress`. Configure ASP.NET Core Forwarded Headers with explicit trusted proxies; never trust forwarded headers from arbitrary clients.
+
+## Updating
+
+1. Back up the Admin/Auth database.
+2. Review configuration and migration changes.
+3. Keep the previous image tag available.
+4. Pull and restart:
 
 ```bash
 docker compose pull
 docker compose up -d
+docker compose logs -f
 ```
 
-## Docker Image
+Application rollback can reuse an earlier image. Database rollback requires a separate migration plan.
 
-The official image is published to GitHub Container Registry:
+## Production checklist
 
-```
-ghcr.io/tse-wei-chen/hs-sql-agent:latest
-```
+- Store secrets outside source control.
+- Enable TLS and restrict database/Redis network access.
+- Configure persistence, backups, monitoring, and recovery tests.
+- Pin a release tag instead of `latest`.
+- Monitor HTTP 429/503, migration failures, Redis errors, and SQL lease-renewal failures.
+- Review operational activity under [[Operations and Audit|Operations-and-Audit]].
 
-### Image Build Process
-
-The Dockerfile uses a multi-stage build:
-
-1. **frontend-builder** — builds Nuxt SPA with `pnpm generate`
-2. **backend-builder** — builds and publishes .NET application, copies frontend `dist/` to `wwwroot/`
-3. **runtime** — minimal ASP.NET runtime image
-
-## Production Considerations
-
-### Security
-
-- **Never use default/example keys** in production
-- Use a secrets manager or secure environment variable injection
-- Consider exposing the service behind a reverse proxy (e.g., Nginx, Traefik)
-
-### Networking
-
-- Default port: `8080`
-- The MCP endpoint is at `/mcp`
-- The Admin Panel is served as static files at `/`
-- REST API is at `/api/*`
-
-### Reverse Proxy Example (Nginx)
-
-```nginx
-server {
-    listen 443 ssl;
-    server_name your-domain.com;
-
-    location / {
-        proxy_pass http://localhost:8080;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
-
-### Resource Recommendations
-
-| Scenario    | CPU   | Memory | Storage |
-| ----------- | ----- | ------ | ------- |
-| Development | 1 vCPU| 512MB  | 1GB     |
-| Production  | 2 vCPU| 2GB    | 10GB    |
-
-## Health Checks
-
-The application exposes health information through:
-- HTTP 200 response at the root path (`/`)
-- MCP endpoint at `/mcp`
-
-## Monitoring
-
-- **Docker logs**: `docker compose logs -f`
-- **Audit Logs**: Available in the Admin Panel under **Audit Logs**
-- **Dashboard**: Real-time monitoring in the Admin Panel
+The image is published as `ghcr.io/tse-wei-chen/hs-sql-agent:<version>`.
