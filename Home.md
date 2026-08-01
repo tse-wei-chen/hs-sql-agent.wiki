@@ -18,12 +18,12 @@ hs-sql-agent supports SQLite, PostgreSQL, MySQL, SQL Server, Oracle, and Firebir
 
 | Goal | Read |
 | --- | --- |
-| Run the server and connect an MCP client | [[Getting Started|Getting-Started]] |
-| Configure databases, keys, users, or audit | [[Admin Panel|Admin-Panel]] |
-| Understand SQL and access safeguards | [[Security Governance|Security-Governance]] |
-| Resolve a runtime problem | [[Troubleshooting|Troubleshooting]] |
-| Deploy to production | [[Deployment|Deployment]] |
-| Embed the server in a .NET application | [[NuGet Package|NuGet-Package]] |
+| Run the server and connect an MCP client | [Getting Started](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Getting-Started) |
+| Configure databases, keys, users, or audit | [Admin Panel](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Admin-Panel) |
+| Understand SQL and access safeguards | [Security Governance](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Security-Governance) |
+| Resolve a runtime problem | [Troubleshooting](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Troubleshooting) |
+| Deploy to production | [Deployment](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Deployment) |
+| Embed the server in a .NET application | [NuGet Package](https://github.com/tse-wei-chen/hs-sql-agent/wiki/NuGet-Package) |
 
 ## Technical references
 
