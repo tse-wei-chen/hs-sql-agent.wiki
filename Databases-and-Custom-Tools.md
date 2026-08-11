@@ -28,7 +28,7 @@ Use a custom tool when an operation should have an administrator-controlled stru
 5. Publish an immutable revision.
 6. Allow the Published tool on keys bound to the same database.
 
-[![Custom SQL tool editor](assets/custom-tool.jpeg)](assets/custom-tool.jpeg)
+[![Custom SQL tool editor](assets/custom-tool.png)](assets/custom-tool.png)
 
 Drafts are not exposed to MCP keys or clients. Publishing atomically activates a validated snapshot; disabling removes it from new MCP sessions. Each publish records an immutable revision, author, timestamp, and change data. Rollback creates another revision instead of rewriting history. Impact analysis reports affected active keys and breaking changes to name, type, database, or parameter schema.
 
