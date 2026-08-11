@@ -8,7 +8,10 @@
 ### Admin Guide
 
 - [[Admin Panel|Admin-Panel]]
+- [[Access Management|Access-Management]]
+- [[Databases and Custom Tools|Databases-and-Custom-Tools]]
 - [[Security Governance|Security-Governance]]
+- [[Operations and Audit|Operations-and-Audit]]
 - [[Troubleshooting|Troubleshooting]]
 
 ### Deployment

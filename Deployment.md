@@ -25,6 +25,18 @@ docker compose logs -f
 
 The default topology uses SQLite and in-process Memory providers. See [[Getting Started|Getting-Started]] for first-time Admin and client setup.
 
+## Prometheus networking
+
+Prometheus metrics use a separate listener on port `9000` by default. The supplied Compose file exposes this port only to the container network, which is sufficient when the scraper runs on that network. To allow a Prometheus server outside Docker to connect, explicitly publish it:
+
+```yaml
+ports:
+  - "8080:8080"
+  - "9000:9000"
+```
+
+Do not publish the metrics listener to an untrusted network without an appropriate firewall, private network, or authenticated reverse proxy.
+
 ## Persistence and backup
 
 Compose mounts `./data` at `/app/data`; the default Admin/Auth database is `./data/hsqlagent.db` on the host. Back it up before upgrades or provider migration.

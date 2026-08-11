@@ -56,7 +56,9 @@ DML guardrails run before and during the dry run:
 6. Ask the human user through MCP Elicitation.
 7. Execute and commit only after explicit acceptance.
 
-Human acceptance cannot override a server-side policy rejection. A client without Elicitation support cannot commit DML.
+The dry-run transaction and SQL concurrency lease are released before Elicitation, so no database transaction is held while a human decides. A caller-supplied confirmation token is discarded; the internal token binds the complete definition and affected-row count. Human acceptance cannot override a server-side policy rejection. A client without Elicitation support cannot commit DML.
+
+DML execution latency excludes time waiting for the approval UI. Approval state and wait duration remain available as separate audit context, so p50/p95 SQL processing metrics are not distorted by human response time.
 
 ## Per-key request quotas
 

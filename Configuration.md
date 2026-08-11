@@ -109,6 +109,48 @@ See [[Security Governance|Security-Governance]] for defaults, valid ranges, and 
 | `JWT_ACCESS_TOKEN_EXPIRATION_MINUTES` | `10` in `.env.example` | Access token lifetime |
 | `JWT_REFRESH_TOKEN_EXPIRATION_DAYS` | `1` in `.env.example` | Refresh token lifetime |
 
+## Authentication protection
+
+| Docker `.env` variable | Default | Description |
+| --- | ---: | --- |
+| `AUTH_LOCKOUT_THRESHOLD` | `5` | Failed sign-ins before temporary lockout; values below `1` are treated as `1` |
+| `AUTH_LOCKOUT_MINUTES` | `15` | Lockout duration |
+
+## Password reset and SMTP
+
+`PASSWORD_RESET_BASE_URL` must be the externally reachable frontend reset page. The server appends the one-time token as `?token=...`. Email delivery is disabled when `SMTP_HOST` or `SMTP_FROM` is empty; the public Forgot Password response remains intentionally unchanged to prevent account enumeration.
+
+| Docker `.env` variable | Default | Description |
+| --- | --- | --- |
+| `PASSWORD_RESET_BASE_URL` | `http://localhost:3000/reset-password` | Public reset-page URL |
+| `PASSWORD_RESET_EXPIRATION_MINUTES` | `30` | One-time reset-token lifetime |
+| `SMTP_HOST` | empty | SMTP server; empty disables delivery |
+| `SMTP_PORT` | `587` | SMTP port |
+| `SMTP_ENABLE_SSL` | `true` | Enable STARTTLS/TLS negotiation |
+| `SMTP_USERNAME` | empty | SMTP username; optional for an authorized unauthenticated relay |
+| `SMTP_PASSWORD` | empty | SMTP password |
+| `SMTP_FROM` | empty | Sender address authorized by the SMTP provider |
+
+For local testing, use a mail-capture server such as Mailpit on port 1025 with SSL disabled. The current implementation sends password-reset mail only; email verification, invitations, and email OTP MFA are not implemented.
+
+## OIDC and MFA
+
+The `EnterpriseIdentity` section configures OIDC and local TOTP policy. Important settings include `OidcEnabled`, `Authority`, `ClientId`, `ClientSecret`, claim names, role mappings, `AutoProvision`, `RequireMfaForRoles`, `TotpIssuer`, and `DataProtectionKeyPath`.
+
+Persist the Data Protection key directory across restarts. TOTP secrets are protected with ASP.NET Core Data Protection; losing or replacing its keys can make enrolled secrets unreadable. Keep `RequireHttpsMetadata=true` in production.
+
+## Telemetry
+
+| Docker `.env` variable | Default | Description |
+| --- | --- | --- |
+| `PROMETHEUS_ENABLED` | `true` | Enable the separate Prometheus listener |
+| `PROMETHEUS_HOST` | `0.0.0.0` in Compose | Listener host |
+| `PROMETHEUS_PORT` | `9000` | Listener port |
+| `OTLP_ENDPOINT` | empty | Optional OTLP collector endpoint |
+| `OTEL_SERVICE_NAME` | `hs-sql-agent` | OpenTelemetry service name |
+
+Prometheus is not served under the Admin/API port. See [[Deployment|Deployment#prometheus-networking]] for exposure choices.
+
 ## Global User-Database Fallback
 
 This database is queried by MCP tools and is separate from the Admin database:
