@@ -21,6 +21,16 @@ Editing a connection with an empty password preserves the stored credential. Del
 
 Use a custom tool when an operation should have an administrator-controlled structure instead of accepting arbitrary SQL from the AI client.
 
+The editor accepts SQL text directly. Administrators do not build or store a JSON query definition, AST document, or Visual SQL Builder model. Use `{{parameterName}}` placeholders for caller-supplied values, for example:
+
+```sql
+SELECT order_id, customer_id, order_date
+FROM orders
+WHERE customer_id = {{customerId}}
+ORDER BY order_date DESC
+LIMIT {{limit}}
+```
+
 1. Give the tool a clear name and description.
 2. Select query or DML behavior and bind one database.
 3. Declare typed parameters and write the SQL template.
@@ -32,7 +42,7 @@ Use a custom tool when an operation should have an administrator-controlled stru
 
 Drafts are not exposed to MCP keys or clients. Publishing atomically activates a validated snapshot; disabling removes it from new MCP sessions. Each publish records an immutable revision, author, timestamp, and change data. Rollback creates another revision instead of rewriting history. Impact analysis reports affected active keys and breaking changes to name, type, database, or parameter schema.
 
-Templates are parsed into the same structured SQL definitions used by built-in tools at runtime. Declared parameters become typed SQL literals and cannot inject identifiers or arbitrary SQL fragments. Custom query tools inherit table, row, timeout, and concurrency enforcement. Custom DML tools also use the server's DML policy and human MCP Elicitation flow.
+At runtime, the server converts declared parameter values to typed SQL literals, renders the template, and only then tokenizes/parses the resulting SQL into the same structured AST used by built-in tools. The stored source of truth remains SQL text. Parameters cannot inject identifiers or arbitrary SQL fragments. Custom query tools inherit table, row, timeout, and concurrency enforcement. Custom DML tools also use the server's DML policy and human MCP Elicitation flow.
 
 Admin test execution accepts only a saved Draft ID and loads its SQL, type, and bound database on the server. Query tests may execute; DML tests always stop after the rollback-only dry run and never commit.
 

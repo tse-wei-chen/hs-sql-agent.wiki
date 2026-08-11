@@ -16,7 +16,7 @@ Open `http://localhost:8080` to manage user databases, MCP access, runtime safeg
 | Issue, rotate, restrict, or revoke an MCP key | [Access Management](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Access-Management) |
 | Create users and assign role permissions | [Access Management](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Access-Management) |
 | Register a user database | [Databases and Custom Tools](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Databases-and-Custom-Tools) |
-| Define parameterized custom SQL tools | [Databases and Custom Tools](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Databases-and-Custom-Tools) |
+| Write, test, and publish parameterized SQL templates as custom tools | [Databases and Custom Tools](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Databases-and-Custom-Tools) |
 | Check runtime health or investigate an event | [Operations and Audit](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Operations-and-Audit) |
 | Configure query, DML, quota, or concurrency safeguards | [Security Governance](https://github.com/tse-wei-chen/hs-sql-agent/wiki/Security-Governance) |
 

@@ -76,7 +76,7 @@ Custom tools are created in the Admin Panel and injected into eligible MCP sessi
 
 | Concern | Raw SQL tool | Custom tool |
 | --- | --- | --- |
-| Structure | Written by the AI client | Defined by an administrator |
+| Structure | SQL written by the AI client | SQL template text written and published by an administrator |
 | Invocation | Full SQL string | Structured parameter values |
 | Best use | Exploration and one-off analysis | Repeated reports and business operations |
 | Server policy | Enforced | Enforced |
@@ -84,9 +84,11 @@ Custom tools are created in the Admin Panel and injected into eligible MCP sessi
 
 Custom query tools enforce table access, maximum rows, timeout, and SQL concurrency. Custom DML tools additionally enforce DML guardrails and the same human Elicitation workflow.
 
+The Admin Panel stores SQL template text, not a JSON query definition or Visual SQL Builder document. At invocation time, typed `{{parameterName}}` values are rendered as SQL literals and the resulting SQL is parsed into the server's structured AST before policy validation and execution.
+
 ### Example
 
-A custom tool named `get_customer_orders` can define a query with `customerId`, `status`, and `limit` parameters. The AI client invokes it with:
+A custom tool named `get_customer_orders` can publish SQL containing `{{customerId}}`, `{{status}}`, and `{{limit}}` placeholders. The AI client invokes it with:
 
 ```json
 {

@@ -190,7 +190,7 @@ Returns daily success and failure counts.
 | --- | --- |
 | `/api/DbManagement` | Create, list, read, update, delete, and browse schemas/tables/columns |
 | `/api/DbSemantic` | Read, create/update, and delete semantic metadata |
-| `/api/CustomSqlTool` | CRUD, parse SQL, and test execution |
+| `/api/CustomSqlTool` | SQL-template CRUD, Draft testing, publish/disable, revisions, rollback, and impact analysis |
 | `/api/Member` | Create/list members, assign roles, and delete members |
 | `/api/Role` | CRUD roles and list permission/action templates |
 | `/api/Credential/status` | Inspect credential status |
