@@ -14,8 +14,9 @@ Each MCP key selects one user database and can restrict:
 
 The plaintext key is shown once. Save it immediately; only its prefix and secure hash are retained.
 
-[![MCP key management screen](assets/mep-key.jpeg)](assets/mep-key.jpeg)
+[![MCP key management screen](assets/mcp-key.png)](assets/mcp-key.png)
 
+[![MCP key issue screen](assets/issued-key.png)](assets/issued-key.png)
 ### Key actions
 
 | Action | Use it when |
